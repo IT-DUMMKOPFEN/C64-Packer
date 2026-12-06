@@ -34,9 +34,9 @@ pub fn zp_defs() -> String {
 
 /// The decrunch routine. Entry `dc_decrunch`: dc_src = packed data,
 /// dc_dst = destination. Decrunches forward. Clobbers A, X, Y.
-/// `effect`: `inc $d020` for every token (border flashing).
-pub fn routine(mode: Mode, lang: Lang, effect: bool) -> String {
-    let fx = if effect { "        inc $d020\n" } else { "" };
+/// `fx`: extra code run once per token (effects while decrunching),
+/// may clobber A and X.
+pub fn routine(mode: Mode, lang: Lang, fx: &str) -> String {
     let mut s = String::new();
     match mode {
         Mode::Strong => {

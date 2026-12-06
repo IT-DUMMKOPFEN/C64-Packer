@@ -11,7 +11,7 @@
     <img src="logo.png" alt="" class="logo">
     <div class="title">
       <h1>C64-Packer</h1>
-      <span class="version">0.1a</span>
+      <span class="version">0.2</span>
     </div>
     <div class="spacer"></div>
     <button id="btn-lang" class="ghost" title="Sprache / Language">EN</button>
@@ -64,7 +64,14 @@
           <div class="seg" id="effect">
             <button data-v="none" data-i18n="effect_none">keiner</button>
             <button data-v="border" class="on" data-i18n="effect_border">Rahmen blinkt</button>
+            <button data-v="text" data-i18n="effect_text">Text blinkt</button>
           </div>
+        </div>
+        <div class="opt-row">
+          <label data-i18n="text">Text unten rechts</label>
+          <input id="text" class="text" maxlength="20" spellcheck="false" placeholder="z. B. LOADING...">
+          <span class="hint" id="text-count">0/20</span>
+          <span class="hint" data-i18n="text_hint">wird beim Entpacken angezeigt (optional)</span>
         </div>
       </div>
 

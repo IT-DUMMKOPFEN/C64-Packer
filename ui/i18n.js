@@ -14,7 +14,9 @@ const I18N = {
     start_auto_basic: "automatisch erkannt: BASIC-Programm",
     start_auto_load: "Startadresse = Ladeadresse (bitte prüfen)",
     final01: "Speicher-Konfiguration ($01)", final01_hint: "$37 = normal (BASIC + Kernal an)",
-    effect: "Effekt beim Entpacken", effect_none: "keiner", effect_border: "Rahmen blinkt",
+    effect: "Effekt beim Entpacken", effect_none: "keiner", effect_border: "Rahmen blinkt", effect_text: "Text blinkt",
+    text: "Text unten rechts", text_hint: "wird beim Entpacken angezeigt (optional, max. 20 Zeichen)", text_placeholder: "z. B. LOADING...",
+    text_needed: "Für „Text blinkt“ bitte einen Text eingeben.", text_bad: "Diese Zeichen gibt es auf dem C64 nicht: {c}",
     target: "Ziel (ZIEL)", target_hint: "hierhin wird entpackt (im .asm änderbar)",
     code_addr: "Adresse Entpacker", zp: "Zeropage ab", zp_hint: "braucht 11 Bytes",
     include: "Daten im .asm einbinden", include_hint: "!binary direkt hinter dem Entpacker",
@@ -48,7 +50,11 @@ C64-Packer erkennt Ladeadresse und Startart automatisch:</p>
 das Programm wird entpackt und danach automatisch gestartet.</p>
 <p><b>Speicher-Konfiguration ($01)</b> ist der Wert, der vor dem Sprung ins Programm gesetzt wird ($37 = normal).
 Während des Entpackens sind die ROMs ausgeschaltet, deshalb kann der ganze Speicher bis $FFFF benutzt werden – auch unter dem I/O-Bereich.</p>
-<p><b>Rahmen blinkt</b> zeigt beim Entpacken den bekannten bunten Rahmen. Wird der Bereich $D000–$DFFF gebraucht, wird der Effekt automatisch abgeschaltet.</p>
+<p><b>Text unten rechts</b>: Ein eigener Text (max. 20 Zeichen, z. B. <code>LOADING...</code>) erscheint beim Entpacken unten rechts auf dem Bildschirm.
+Erlaubt sind Buchstaben, Ziffern, Leerzeichen und <code>!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[]</code>. Kleinbuchstaben werden groß angezeigt.</p>
+<p><b>Effekt beim Entpacken</b>: <b>Rahmen blinkt</b> zeigt den bekannten bunten Rahmen, <b>Text blinkt</b> lässt deinen Text blinken (invers an/aus).
+Wird der Bereich $D000–$DFFF gebraucht, wird der Rahmen-Effekt automatisch abgeschaltet; der blinkende Text funktioniert trotzdem.
+Benutzt das Programm selbst den Bildschirmspeicher ($0400–$07E7), wird der Text weggelassen.</p>
 
 <h3>Daten packen</h3>
 <p>Hier packst du beliebige Datenblöcke (Grafik, Level, Musik …). Beim Speichern entstehen zwei Dateien:</p>
@@ -85,7 +91,7 @@ Nur wenn alles stimmt, kann gespeichert werden. Die Entpackzeit wird für einen 
     info_html: `
 <div class="about">
 <img src="logo.png" alt="" class="about-logo">
-<h2>C64-Packer <span class="v">0.1a</span></h2>
+<h2>C64-Packer <span class="v">0.2</span></h2>
 <p>Packt C64-Programme zu selbststartenden PRG-Dateien und Datenblöcke zu .bin-Dateien mit ACME-Entpacker.</p>
 <p><b>Done by IT-DUMMKOPFEN</b></p>
 <p>Lizenz: MIT<br>Quelltext: github.com/IT-DUMMKOPFEN/C64-Packer</p>
@@ -108,7 +114,9 @@ Packformate, Entpacker, Assembler und 6502-Emulator sind eigene Entwicklungen vo
     start_auto_basic: "detected automatically: BASIC program",
     start_auto_load: "start address = load address (please check)",
     final01: "Memory configuration ($01)", final01_hint: "$37 = normal (BASIC + Kernal on)",
-    effect: "Effect while decrunching", effect_none: "none", effect_border: "flashing border",
+    effect: "Effect while decrunching", effect_none: "none", effect_border: "flashing border", effect_text: "flashing text",
+    text: "Text bottom right", text_hint: "shown while decrunching (optional, max. 20 characters)", text_placeholder: "e.g. LOADING...",
+    text_needed: "Please enter a text for “flashing text”.", text_bad: "These characters do not exist on the C64: {c}",
     target: "Target (ZIEL)", target_hint: "unpacked to this address (can be changed in the .asm)",
     code_addr: "Decruncher address", zp: "Zero page from", zp_hint: "needs 11 bytes",
     include: "Include data in the .asm", include_hint: "!binary right after the decruncher",
@@ -142,7 +150,11 @@ C64-Packer detects the load address and how to start the program:</p>
 the program is decrunched and then started automatically.</p>
 <p><b>Memory configuration ($01)</b> is the value set before jumping into the program ($37 = normal).
 The ROMs are switched off while decrunching, so all memory up to $FFFF can be used – even under the I/O area.</p>
-<p><b>Flashing border</b> shows the well-known colourful border while decrunching. If $D000–$DFFF is needed the effect is switched off automatically.</p>
+<p><b>Text bottom right</b>: your own text (max. 20 characters, e.g. <code>LOADING...</code>) appears at the bottom right of the screen while decrunching.
+Allowed are letters, digits, space and <code>!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[]</code>. Lower case is shown as upper case.</p>
+<p><b>Effect while decrunching</b>: <b>flashing border</b> shows the well-known colourful border, <b>flashing text</b> makes your text flash (reverse on/off).
+If $D000–$DFFF is needed the border effect is switched off automatically; the flashing text still works.
+If the program itself uses screen memory ($0400–$07E7), the text is left out.</p>
 
 <h3>Pack data</h3>
 <p>Pack any data block (graphics, levels, music …). Saving creates two files:</p>
@@ -179,7 +191,7 @@ You can only save when everything matches. The decrunch time is calculated for a
     info_html: `
 <div class="about">
 <img src="logo.png" alt="" class="about-logo">
-<h2>C64-Packer <span class="v">0.1a</span></h2>
+<h2>C64-Packer <span class="v">0.2</span></h2>
 <p>Packs C64 programs into self-starting PRG files and data blocks into .bin files with an ACME decruncher.</p>
 <p><b>Done by IT-DUMMKOPFEN</b></p>
 <p>License: MIT<br>Source: github.com/IT-DUMMKOPFEN/C64-Packer</p>

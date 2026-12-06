@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use c64pack_core::decrunch::Lang;
-use c64pack_core::pack::{self, DataOptions, PrgOptions, Region, Start, PAL_HZ};
+use c64pack_core::pack::{self, DataOptions, Effect, PrgOptions, Region, Start, PAL_HZ};
 use c64pack_core::Mode;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -64,7 +64,9 @@ struct PrgArgs {
     start_mode: String,
     start_addr: u16,
     final01: u8,
-    effect: bool,
+    /// "none" | "border" | "text"
+    effect: String,
+    text: String,
 }
 
 #[derive(Deserialize)]
@@ -155,7 +157,12 @@ async fn load_file(path: String) -> Result<FileInfo, String> {
 async fn pack_prg(state: State<'_, AppState>, args: PrgArgs) -> Result<Report, String> {
     let bytes = strip_p00(read(&args.path)?);
     let start = if args.start_mode == "basic" { Start::Basic } else { Start::Jump(args.start_addr) };
-    let opts = PrgOptions { mode: mode_of(&args.mode), start, final01: args.final01, effect: args.effect };
+    let effect = match args.effect.as_str() {
+        "border" => Effect::Border,
+        "text" => Effect::Text,
+        _ => Effect::None,
+    };
+    let opts = PrgOptions { mode: mode_of(&args.mode), start, final01: args.final01, effect, text: args.text.clone() };
     let o = pack::pack_prg(&bytes, &opts)?;
     let orig = bytes.len();
     let rep = Report {

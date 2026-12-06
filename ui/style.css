@@ -118,6 +118,18 @@ input.hex {
   user-select: text;
 }
 input.hex.small { width: 64px; }
+input.text {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  background: #120e33;
+  color: #fff;
+  border: 1px solid var(--c64-light);
+  border-radius: 6px;
+  padding: 6px 8px;
+  width: 230px;
+  user-select: text;
+}
+input.text.bad { border-color: var(--err); }
 input.hex.bad { border-color: var(--err); }
 input.hex:disabled { opacity: .4; }
 .check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }

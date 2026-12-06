@@ -37,6 +37,7 @@ function applyLang() {
     el.textContent = t(el.dataset.i18n);
   });
   $("drop-text").textContent = t(state.tab === "prg" ? "drop_prg" : "drop_data");
+  $("text").placeholder = t("text_placeholder");
   updateModeHint();
   updateStartHint();
   if (state.file) showFileInfo();
@@ -183,6 +184,29 @@ async function openDialog() {
   }
 }
 
+// ------------------------------------------------------------------ text
+const TEXT_OK = /^[A-Za-z0-9 !"#$%&'()*+,\-./:;<=>?@\[\]£ÄÖÜäöü]*$/;
+
+function textBadChars(v) {
+  return [...new Set([...v].filter((c) => !TEXT_OK.test(c)))].join(" ");
+}
+
+function updateTextCount() {
+  const el = $("text");
+  const v = el.value;
+  $("text-count").textContent = `${v.length}/20`;
+  el.classList.toggle("bad", textBadChars(v) !== "");
+}
+
+/** validate the text field, returns the text */
+function checkText() {
+  const v = $("text").value.replace(/\s+$/, "");
+  const bad = textBadChars(v);
+  if (bad) { $("text").classList.add("bad"); throw new Error(t("text_bad", { c: bad })); }
+  if (seg("effect") === "text" && v === "") { $("text").classList.add("bad"); throw new Error(t("text_needed")); }
+  return v;
+}
+
 // ------------------------------------------------------------------ pack / save
 async function doPack() {
   if (!state.file) { setStatus(t("no_file"), "err"); return; }
@@ -200,7 +224,8 @@ async function doPack() {
         start_mode: startMode,
         start_addr: startMode === "basic" ? 0 : readHex("start-addr", 0xffff),
         final01: startMode === "basic" ? 0x37 : readHex("final01", 0xff),
-        effect: seg("effect") === "border",
+        effect: seg("effect"),
+        text: checkText(),
       };
       report = await invoke("pack_prg", { args });
     } else {
@@ -303,6 +328,7 @@ function wire() {
     }));
   });
   document.querySelectorAll("input").forEach((i) => i.addEventListener("input", () => { i.classList.remove("bad"); invalidate(); }));
+  $("text").addEventListener("input", updateTextCount);
   $("include-bin").addEventListener("change", () => $("row-source").classList.toggle("hidden", $("include-bin").checked));
   $("btn-open").addEventListener("click", openDialog);
   $("btn-pack").addEventListener("click", doPack);

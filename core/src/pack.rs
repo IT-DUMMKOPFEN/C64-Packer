@@ -115,7 +115,76 @@ pub struct PrgOptions {
     pub start: Start,
     /// value for $01 before jumping to the program (ignored for BASIC)
     pub final01: u8,
-    pub effect: bool,
+    pub effect: Effect,
+    /// text shown at the bottom right while decrunching (max 20 chars, may be empty)
+    pub text: String,
+}
+
+/// Effect while decrunching.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Effect {
+    None,
+    /// flashing border
+    Border,
+    /// flashing text (reverse on/off)
+    Text,
+}
+
+pub const MAX_TEXT: usize = 20;
+
+/// Convert text to C64 screen codes (upper case / graphics charset).
+pub fn screen_codes(text: &str) -> Result<Vec<u8>, String> {
+    let mut v = Vec::new();
+    for ch in text.chars() {
+        let c = ch.to_ascii_uppercase();
+        let code = match c {
+            '@' => 0,
+            'A'..='Z' => c as u8 - b'A' + 1,
+            '[' => 27,
+            '£' => 28,
+            ']' => 29,
+            ' '..='?' => c as u8,
+            'Ä' | 'ä' => 1,
+            'Ö' | 'ö' => 15,
+            'Ü' | 'ü' => 21,
+            _ => return Err(format!("Zeichen '{}' gibt es auf dem C64 nicht / character '{}' is not available on the C64", ch, ch)),
+        };
+        v.push(code);
+    }
+    if v.len() > MAX_TEXT {
+        return Err(format!("Text zu lang (max. {} Zeichen) / text too long (max. {} characters)", MAX_TEXT, MAX_TEXT));
+    }
+    Ok(v)
+}
+
+/// Effect settings used for code generation.
+#[derive(Clone)]
+struct Fx {
+    border: bool,
+    text: Vec<u8>,
+    text_blink: bool,
+}
+
+impl Fx {
+    fn text_addr(&self) -> u32 {
+        0x07c0 + 40 - self.text.len() as u32
+    }
+    /// code run per token
+    fn token_code(&self) -> String {
+        let mut s = String::new();
+        if self.border {
+            s += "        inc $d020\n";
+        }
+        if self.text_blink && !self.text.is_empty() {
+            s += &format!(
+                "        inc dp_cnt\n        bne dp_nb\n        inc dp_cnt+1\n        lda dp_cnt+1\n        and #3\n        bne dp_nb\n        ldx #{}\ndp_bl\n        lda ${:04X},x\n        eor #$80\n        sta ${:04X},x\n        dex\n        bpl dp_bl\ndp_nb\n",
+                self.text.len() - 1,
+                self.text_addr(),
+                self.text_addr()
+            );
+        }
+        s
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -134,14 +203,25 @@ pub struct PrgOutput {
     pub warnings: Vec<String>,
 }
 
-fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, effect: bool, mv: Option<(u32, u32, u32)>, src: u32, dst: u32, end: u32) -> String {
+fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, fx: &Fx, mv: Option<(u32, u32, u32)>, src: u32, dst: u32, end: u32) -> String {
     let mut s = String::new();
     s += &format!("DC_ZP = ${:02X}\n", PRG_ZP);
     s += &decrunch::zp_defs();
     s += &format!("        * = ${:04X}\n", spot);
-    s += &format!("        sei\n        lda #${:02X}\n        sta $01\n", mem_cfg);
+    s += "        sei\n";
+    if !fx.text.is_empty() {
+        // write the text while I/O is still visible (colour RAM)
+        let a = fx.text_addr();
+        s += &format!(
+            "        ldx #{}\ndp_txt\n        lda dp_text,x\n        sta ${:04X},x\n        lda $0286\n        sta ${:04X},x\n        dex\n        bpl dp_txt\n",
+            fx.text.len() - 1,
+            a,
+            a - 0x0400 + 0xd800
+        );
+    }
+    s += &format!("        lda #${:02X}\n        sta $01\n", mem_cfg);
     s += &format!("        ldx #{}\ndp_save\n        lda DC_ZP,x\n        sta dp_zpbuf,x\n        dex\n        bpl dp_save\n", ZP_BYTES - 1);
-    if effect {
+    if fx.border {
         s += "        lda $d020\n        sta dp_col\n";
     }
     if let Some((from, to, len)) = mv {
@@ -162,8 +242,17 @@ fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, effect: bool, mv: 
         src, src, dst, dst
     );
     s += &format!("        ldx #{}\ndp_rest\n        lda dp_zpbuf,x\n        sta DC_ZP,x\n        dex\n        bpl dp_rest\n", ZP_BYTES - 1);
-    if effect {
+    if fx.border {
         s += "        lda dp_col\n        sta $d020\n";
+    }
+    if fx.text_blink && !fx.text.is_empty() {
+        // leave the text in normal (not reversed) form
+        s += &format!(
+            "        ldx #{}\ndp_tn\n        lda ${:04X},x\n        and #$7f\n        sta ${:04X},x\n        dex\n        bpl dp_tn\n",
+            fx.text.len() - 1,
+            fx.text_addr(),
+            fx.text_addr()
+        );
     }
     match opts.start {
         Start::Basic => {
@@ -176,10 +265,17 @@ fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, effect: bool, mv: 
             s += &format!("        lda #${:02X}\n        sta $01\n        cli\ndp_final\n        jmp ${:04X}\n", opts.final01, a);
         }
     }
-    s += &decrunch::routine(opts.mode, Lang::En, effect);
+    s += &decrunch::routine(opts.mode, Lang::En, &fx.token_code());
     s += &format!("dp_zpbuf\n        !fill {}, 0\n", ZP_BYTES);
-    if effect {
+    if fx.border {
         s += "dp_col  !byte 0\n";
+    }
+    if fx.text_blink && !fx.text.is_empty() {
+        s += "dp_cnt  !byte 0, 0\n";
+    }
+    if !fx.text.is_empty() {
+        let b: Vec<String> = fx.text.iter().map(|c| format!("${:02X}", c)).collect();
+        s += &format!("dp_text !byte {}\n", b.join(","));
     }
     s
 }
@@ -211,20 +307,31 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
         return Err("Kein Platz für die gepackten Daten hinter dem Programm / no room above the program for in-place decrunching".into());
     }
     // first pass: sizes of both variants (addresses do not change sizes)
-    let probe = |mv: bool, eff: bool, cfg: u8| -> Result<usize, String> {
+    let probe = |mv: bool, fx: &Fx, cfg: u8| -> Result<usize, String> {
         let m = if mv { Some((0x1000, 0x2000, plen)) } else { None };
-        let src = prg_spot_source(opts, 0xc000, cfg, eff, m, 0x2000, s, e);
+        let src = prg_spot_source(opts, 0xc000, cfg, fx, m, 0x2000, s, e);
         Ok(assemble_block(&src)?.1.len())
     };
     // memory configuration: does anything touch $D000-$DFFF?
     let io = (0xd000, 0xe000);
-    let mut effect = opts.effect;
     let mem_cfg: u8 = if overlaps((s, e), io) || overlaps((p_min, p_min + plen), io) { 0x34 } else { 0x35 };
-    if mem_cfg == 0x34 && effect {
-        effect = false;
+    let mut fx = Fx { border: opts.effect == Effect::Border, text: screen_codes(opts.text.trim_end())?, text_blink: opts.effect == Effect::Text };
+    if fx.text_blink && fx.text.is_empty() {
+        return Err("Für \"Text blinkt\" bitte einen Text eingeben / please enter a text for \"flashing text\"".into());
+    }
+    if mem_cfg == 0x34 && fx.border {
+        fx.border = false;
         warnings.push("Rahmen-Effekt abgeschaltet, weil der Bereich $D000-$DFFF benutzt wird / border effect disabled because $D000-$DFFF is used".into());
     }
-    let len0 = probe(false, effect, mem_cfg)?;
+    if !fx.text.is_empty() {
+        let t = (fx.text_addr(), 0x07e8);
+        if overlaps(t, (s, e)) || overlaps(t, (p_min, p_min + plen)) {
+            fx.text.clear();
+            fx.text_blink = false;
+            warnings.push("Text nicht angezeigt, weil das Programm den Bildschirmspeicher benutzt / text not shown because the program uses screen memory".into());
+        }
+    }
+    let len0 = probe(false, &fx, mem_cfg)?;
     let c0 = STUB_ADDR as u32 + stub_len(len0) + len0 as u32;
     // (move?, decruncher length, padding, final data address)
     let (mv, decr_len, pad, p) = if c0 >= p_min {
@@ -232,7 +339,7 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
     } else if p_min - c0 <= 64 {
         (false, len0, p_min - c0, p_min)
     } else {
-        let len1 = probe(true, effect, mem_cfg)?;
+        let len1 = probe(true, &fx, mem_cfg)?;
         let c1 = STUB_ADDR as u32 + stub_len(len1) + len1 as u32;
         if c1 >= p_min {
             (false, len0, p_min - c0, p_min)
@@ -253,7 +360,8 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
         warnings.push("Gepackte Datei reicht über $A000 (lädt trotzdem normal) / packed file extends beyond $A000".into());
     }
     // choose decruncher location
-    let busy = [(s, e), (p, p + plen), (0x0801u32, file_end)];
+    let text_region = if fx.text.is_empty() { (0, 0) } else { (fx.text_addr(), 0x07e8) };
+    let busy = [(s, e), (p, p + plen), (0x0801u32, file_end), text_region];
     // bytes the stub copies (256 is copied as 257 so the second loop runs)
     let copy_len = if decr_len == 256 { 257 } else { decr_len };
     let dl = copy_len as u32;
@@ -273,7 +381,7 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
         warnings.push("Entpacker liegt im Bildschirmspeicher (kurz sichtbar) / decruncher placed in screen memory".into());
     }
     let mvp = if mv { Some((c, p, plen)) } else { None };
-    let src = prg_spot_source(opts, spot as u16, mem_cfg, effect, mvp, p, s, e);
+    let src = prg_spot_source(opts, spot as u16, mem_cfg, &fx, mvp, p, s, e);
     let spot_asm = asm::assemble(&src, &|_| None)?;
     let final_addr = spot_asm.sym("dp_final")?;
     let (_, decr) = spot_asm.single()?;
@@ -332,7 +440,11 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
         && match opts.start {
             Start::Basic => cpu.mem[0x2d] as u32 | (cpu.mem[0x2e] as u32) << 8 == e && cpu.mem[1] == 0x37,
             Start::Jump(_) => cpu.mem[1] == opts.final01,
-        };
+        }
+        && (fx.text.is_empty() || {
+            let a = fx.text_addr() as usize;
+            cpu.mem[a..a + fx.text.len()] == fx.text[..]
+        });
     if !ok {
         return Err(format!(
             "Prüfung im 6502-Emulator fehlgeschlagen / verification in the 6502 emulator failed{}",
@@ -402,7 +514,7 @@ pub fn data_asm(opts: &DataOptions, orig_len: usize, packed_len: usize) -> Strin
     };
     let mut s = String::new();
     s += ";=============================================================\n";
-    s += &format!("; C64-Packer 0.1a - {} \"{}\"\n", l.t("Entpacker für", "decruncher for"), opts.orig_name);
+    s += &format!("; C64-Packer 0.2 - {} \"{}\"\n", l.t("Entpacker für", "decruncher for"), opts.orig_name);
     s += &format!(
         "; {}: {}   {}: {} {}   {}: {} {}\n",
         l.t("Packmodus", "Mode"),
@@ -440,7 +552,7 @@ pub fn data_asm(opts: &DataOptions, orig_len: usize, packed_len: usize) -> Strin
         l.t("Allgemeine Routine: dc_src und dc_dst setzen, dann jsr dc_decrunch.", "General routine: set dc_src and dc_dst, then jsr dc_decrunch."),
         l.t("So kann eine Routine beliebig viele Blöcke entpacken.", "One routine can unpack any number of blocks this way.")
     );
-    s += &decrunch::routine(opts.mode, l, false);
+    s += &decrunch::routine(opts.mode, l, "");
     if opts.include_bin {
         s += &format!("\n; ---- {} ----\ndc_daten\n        !binary \"{}\"\n", l.t("gepackte Daten", "packed data"), opts.bin_name);
     }

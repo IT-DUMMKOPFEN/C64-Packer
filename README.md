@@ -6,7 +6,7 @@
 
 C64-Packer packt Programme und Daten für den Commodore 64. Die App läuft unter Windows, Linux und macOS (Apple Silicon), hat eine einfache Oberfläche auf Deutsch und Englisch und bringt Info und Hilfe mit.
 
-Version 0.1a · Done by IT-DUMMKOPFEN · MIT-Lizenz
+Version 0.2 · Done by IT-DUMMKOPFEN · MIT-Lizenz
 
 ## Funktionen
 
@@ -17,7 +17,8 @@ Version 0.1a · Done by IT-DUMMKOPFEN · MIT-Lizenz
   - alles andere → Sprung zur Ladeadresse (änderbar)
 - Das Ergebnis ist eine selbststartende `.prg`. Auf dem C64 einfach laden, `RUN` eingeben, und das Programm wird entpackt und gestartet.
 - Beim Entpacken sind die ROMs abgeschaltet. Deshalb kann der ganze Speicher bis $FFFF benutzt werden, auch unter dem I/O-Bereich.
-- Einstellbar: der Wert für `$01` vor dem Start und ein blinkender Rahmen als Effekt.
+- Einstellbar: der Wert für `$01` vor dem Start und ein Text unten rechts (max. 20 Zeichen, z. B. `LOADING...`), der beim Entpacken angezeigt wird.
+- Effekt beim Entpacken: keiner, **Rahmen blinkt** oder **Text blinkt**.
 
 ### Daten packen
 - Beliebige Datei packen (Grafik, Level, Musik …). Beim Speichern entstehen:
@@ -70,10 +71,10 @@ cargo test -p c64pack-core --release   # Pack-Kern testen
 
 C64-Packer packs programs and data for the Commodore 64. It runs on Windows, Linux and macOS (Apple Silicon), with a simple German/English interface, info and help.
 
-Version 0.1a · Done by IT-DUMMKOPFEN · MIT License
+Version 0.2 · Done by IT-DUMMKOPFEN · MIT License
 
 ## Features
-- **Pack program**: turns a `.prg` into a self-starting packed `.prg`. Load it on the C64 and type `RUN`, and it decrunches and starts the program. The start address (SYS line, BASIC `RUN` or load address) is detected automatically. While decrunching, the ROMs are off, so all RAM up to $FFFF can be used.
+- **Pack program**: turns a `.prg` into a self-starting packed `.prg`. Load it on the C64 and type `RUN`, and it decrunches and starts the program. The start address (SYS line, BASIC `RUN` or load address) is detected automatically. Optional text at the bottom right (max. 20 characters) while decrunching, with a flashing border or flashing text as effect. While decrunching, the ROMs are off, so all RAM up to $FFFF can be used.
 - **Pack data**: packs any file into `name.bin` plus `name_decrunch.asm`, a decruncher in **ACME** syntax. Set the target address with `ZIEL = $xxxx` at the top of the file, then call `jsr entpacken`. Use `dc_src`/`dc_dst` + `jsr dc_decrunch` to unpack several blocks with one routine.
 - **Modes**: *Strong* (bit stream, gamma codes, repeat offset, optimal parsing) for the best ratio. *Fast* (byte oriented, optimal parsing) for quicker decrunching.
 - **Verification**: every result runs through the real decruncher in a built-in 6502 emulator and is compared byte for byte. The app also shows the decrunch time (PAL) and a memory map.
