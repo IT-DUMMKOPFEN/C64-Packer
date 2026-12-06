@@ -62,7 +62,7 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: "C64-Packer ${{ github.ref_name }}"
           releaseBody: |
-            C64-Packer 0.2 – packt C64-Programme und Datenblöcke / packs C64 programs and data blocks.
+            C64-Packer 0.3 – packt C64-Programme und Datenblöcke / packs C64 programs and data blocks.
 
             **Downloads**
             - Windows: `.msi` oder/or `-setup.exe`

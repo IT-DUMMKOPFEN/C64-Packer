@@ -6,7 +6,7 @@
 
 C64-Packer packt Programme und Daten für den Commodore 64. Die App läuft unter Windows, Linux und macOS (Apple Silicon), hat eine einfache Oberfläche auf Deutsch und Englisch und bringt Info und Hilfe mit.
 
-Version 0.2 · Done by IT-DUMMKOPFEN · MIT-Lizenz
+Version 0.3 · Done by IT-DUMMKOPFEN · MIT-Lizenz
 
 ## Funktionen
 
@@ -71,7 +71,7 @@ cargo test -p c64pack-core --release   # Pack-Kern testen
 
 C64-Packer packs programs and data for the Commodore 64. It runs on Windows, Linux and macOS (Apple Silicon), with a simple German/English interface, info and help.
 
-Version 0.2 · Done by IT-DUMMKOPFEN · MIT License
+Version 0.3 · Done by IT-DUMMKOPFEN · MIT License
 
 ## Features
 - **Pack program**: turns a `.prg` into a self-starting packed `.prg`. Load it on the C64 and type `RUN`, and it decrunches and starts the program. The start address (SYS line, BASIC `RUN` or load address) is detected automatically. Optional text at the bottom right (max. 20 characters) while decrunching, with a flashing border, flashing text or both as effect. While decrunching, the ROMs are off, so all RAM up to $FFFF can be used.

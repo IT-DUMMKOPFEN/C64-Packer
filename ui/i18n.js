@@ -91,7 +91,7 @@ Nur wenn alles stimmt, kann gespeichert werden. Die Entpackzeit wird für einen 
     info_html: `
 <div class="about">
 <img src="logo.png" alt="" class="about-logo">
-<h2>C64-Packer <span class="v">0.2</span></h2>
+<h2>C64-Packer <span class="v">0.3</span></h2>
 <p>Packt C64-Programme zu selbststartenden PRG-Dateien und Datenblöcke zu .bin-Dateien mit ACME-Entpacker.</p>
 <p><b>Done by IT-DUMMKOPFEN</b></p>
 <p>Lizenz: MIT<br>Quelltext: github.com/IT-DUMMKOPFEN/C64-Packer</p>
@@ -191,7 +191,7 @@ You can only save when everything matches. The decrunch time is calculated for a
     info_html: `
 <div class="about">
 <img src="logo.png" alt="" class="about-logo">
-<h2>C64-Packer <span class="v">0.2</span></h2>
+<h2>C64-Packer <span class="v">0.3</span></h2>
 <p>Packs C64 programs into self-starting PRG files and data blocks into .bin files with an ACME decruncher.</p>
 <p><b>Done by IT-DUMMKOPFEN</b></p>
 <p>License: MIT<br>Source: github.com/IT-DUMMKOPFEN/C64-Packer</p>

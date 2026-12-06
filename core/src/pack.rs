@@ -520,7 +520,7 @@ pub fn data_asm(opts: &DataOptions, orig_len: usize, packed_len: usize) -> Strin
     };
     let mut s = String::new();
     s += ";=============================================================\n";
-    s += &format!("; C64-Packer 0.2 - {} \"{}\"\n", l.t("Entpacker für", "decruncher for"), opts.orig_name);
+    s += &format!("; C64-Packer 0.3 - {} \"{}\"\n", l.t("Entpacker für", "decruncher for"), opts.orig_name);
     s += &format!(
         "; {}: {}   {}: {} {}   {}: {} {}\n",
         l.t("Packmodus", "Mode"),
