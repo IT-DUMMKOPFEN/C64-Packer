@@ -24,12 +24,15 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
+            os: macOS
             args: --target aarch64-apple-darwin
             rust_targets: aarch64-apple-darwin
           - platform: ubuntu-22.04
+            os: Linux
             args: ""
             rust_targets: ""
           - platform: windows-latest
+            os: Windows
             args: ""
             rust_targets: ""
     runs-on: ${{ matrix.platform }}
@@ -37,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+        if: matrix.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -54,36 +57,71 @@ jobs:
 
       - run: npm install
 
-      - name: Build (and release on tags)
+      - name: Build
         uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: "C64-Packer ${{ github.ref_name }}"
-          releaseBody: |
-            C64-Packer 0.3 – packt C64-Programme und Datenblöcke / packs C64 programs and data blocks.
+          args: ${{ matrix.args }}
+
+      - name: Name files after the operating system
+        shell: bash
+        run: |
+          set -e
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER="$(node -p "require('./package.json').version.replace(/\.0$/, '')")"
+          fi
+          N="C64-Packer_${VER}"
+          mkdir -p dist
+          B=target/release/bundle
+          case "${{ matrix.os }}" in
+            Windows)
+              cp "$(ls $B/nsis/*.exe | head -1)" "dist/${N}_Windows_x64_Setup.exe"
+              cp "$(ls $B/msi/*.msi | head -1)"  "dist/${N}_Windows_x64.msi"
+              ;;
+            macOS)
+              cp "$(ls target/aarch64-apple-darwin/release/bundle/dmg/*.dmg | head -1)" "dist/${N}_macOS_Apple-Silicon.dmg"
+              ;;
+            Linux)
+              cp "$(ls $B/appimage/*.AppImage | head -1)" "dist/${N}_Linux_x64.AppImage"
+              cp "$(ls $B/deb/*.deb | head -1)"           "dist/${N}_Linux_x64.deb"
+              cp "$(ls $B/rpm/*.rpm | head -1)"           "dist/${N}_Linux_x64.rpm"
+              ;;
+          esac
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C64-Packer-${{ matrix.os }}
+          path: dist/*
+          retention-days: 3
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - run: ls -l dist
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: C64-Packer ${{ github.ref_name }}
+          files: dist/*
+          body: |
+            C64-Packer ${{ github.ref_name }} – packt C64-Programme und Datenblöcke / packs C64 programs and data blocks.
 
             **Downloads**
-            - Windows: `.msi` oder/or `-setup.exe`
-            - macOS (Apple Silicon): `.dmg`
-            - Linux: `.AppImage`, `.deb` oder/or `.rpm`
+            - Windows: `…_Windows_x64_Setup.exe` (Installer) oder/or `…_Windows_x64.msi`
+            - macOS (Apple Silicon M1/M2/M3/M4): `…_macOS_Apple-Silicon.dmg`
+            - Linux: `…_Linux_x64.AppImage` (ohne Installation / no install), `…_Linux_x64.deb` (Debian/Ubuntu) oder/or `…_Linux_x64.rpm` (Fedora/openSUSE)
 
             macOS: Die App ist nicht signiert. Nach dem Kopieren nach „Programme“ einmal im Terminal / The app is not signed. After copying it to Applications run once:
             `xattr -cr /Applications/C64-Packer.app`
 
             Done by IT-DUMMKOPFEN · MIT License
-          releaseDraft: false
-          prerelease: false
-          args: ${{ matrix.args }}
-
-      - name: Upload build (manual runs)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: c64-packer-${{ matrix.platform }}
-          path: |
-            target/release/bundle/
-            target/aarch64-apple-darwin/release/bundle/
-          retention-days: 3
-          if-no-files-found: ignore
