@@ -1,0 +1,89 @@
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test pack core (formats, decrunchers in 6502 emulator)
+        run: cargo test -p c64pack-core --release
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin
+            rust_targets: aarch64-apple-darwin
+          - platform: ubuntu-22.04
+            args: ""
+            rust_targets: ""
+          - platform: windows-latest
+            args: ""
+            rust_targets: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+
+      - name: Build (and release on tags)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: "C64-Packer ${{ github.ref_name }}"
+          releaseBody: |
+            C64-Packer – packt C64-Programme und Datenblöcke / packs C64 programs and data blocks.
+
+            **Downloads**
+            - Windows: `.msi` oder/or `-setup.exe`
+            - macOS (Apple Silicon): `.dmg`
+            - Linux: `.AppImage`, `.deb` oder/or `.rpm`
+
+            macOS: Die App ist nicht signiert. Nach dem Kopieren nach „Programme“ einmal im Terminal / The app is not signed. After copying it to Applications run once:
+            `xattr -cr /Applications/C64-Packer.app`
+
+            Done by IT-DUMMKOPFEN · MIT License
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+
+      - name: Upload build (manual runs)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: c64-packer-${{ matrix.platform }}
+          path: |
+            target/release/bundle/
+            target/aarch64-apple-darwin/release/bundle/
+          retention-days: 3
+          if-no-files-found: ignore

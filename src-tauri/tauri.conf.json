@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "C64-Packer",
+  "version": "0.1.0",
+  "identifier": "de.itdummkopfen.c64packer",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "C64-Packer 0.1a",
+        "width": 1000,
+        "height": 780,
+        "minWidth": 860,
+        "minHeight": 640,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "IT-Dummkopfen",
+    "copyright": "© 2026 IT-Dummkopfen, MIT License",
+    "category": "DeveloperTool",
+    "shortDescription": "C64 program and data packer",
+    "longDescription": "C64-Packer packs Commodore 64 programs into self-starting PRG files and data blocks into .bin files with an ACME decruncher source.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "appimage": { "bundleMediaFramework": false }
+    }
+  }
+}

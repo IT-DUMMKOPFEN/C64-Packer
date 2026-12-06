@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C64-Packer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="" class="logo">
+    <div class="title">
+      <h1>C64-Packer</h1>
+      <span class="version">0.1a</span>
+    </div>
+    <div class="spacer"></div>
+    <button id="btn-lang" class="ghost" title="Sprache / Language">EN</button>
+    <button id="btn-help" class="ghost" data-i18n="help">Hilfe</button>
+    <button id="btn-info" class="ghost" data-i18n="info">Info</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="prg" data-i18n="tab_prg">Programm packen</button>
+    <button class="tab" data-tab="data" data-i18n="tab_data">Daten packen</button>
+  </nav>
+
+  <main>
+    <section id="drop" class="drop">
+      <div class="drop-inner">
+        <div class="drop-icon">⇩</div>
+        <div id="drop-text" data-i18n="drop_prg">C64-Programm (.prg) hierher ziehen</div>
+        <button id="btn-open" data-i18n="open">Datei öffnen …</button>
+      </div>
+      <div id="file-info" class="file-info hidden"></div>
+    </section>
+
+    <section class="options">
+      <div class="opt-row">
+        <label data-i18n="mode">Packmodus</label>
+        <div class="seg" id="mode">
+          <button data-v="strong" class="on" data-i18n="mode_strong">Stark</button>
+          <button data-v="fast" data-i18n="mode_fast">Schnell</button>
+        </div>
+        <span class="hint" id="mode-hint" data-i18n="mode_strong_hint">beste Packrate</span>
+      </div>
+
+      <div id="opts-prg">
+        <div class="opt-row">
+          <label data-i18n="start">Start nach dem Entpacken</label>
+          <div class="seg" id="start-mode">
+            <button data-v="jump" class="on" data-i18n="start_jump">Sprung (JMP)</button>
+            <button data-v="basic" data-i18n="start_basic">BASIC RUN</button>
+          </div>
+          <input id="start-addr" class="hex" value="$0801" spellcheck="false">
+          <span class="hint" id="start-hint"></span>
+        </div>
+        <div class="opt-row">
+          <label data-i18n="final01">Speicher-Konfiguration ($01)</label>
+          <input id="final01" class="hex small" value="$37" spellcheck="false">
+          <span class="hint" data-i18n="final01_hint">$37 = normal (BASIC + Kernal an)</span>
+        </div>
+        <div class="opt-row">
+          <label data-i18n="effect">Effekt beim Entpacken</label>
+          <div class="seg" id="effect">
+            <button data-v="none" data-i18n="effect_none">keiner</button>
+            <button data-v="border" class="on" data-i18n="effect_border">Rahmen blinkt</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="opts-data" class="hidden">
+        <div class="opt-row">
+          <label data-i18n="target">Ziel (ZIEL)</label>
+          <input id="target" class="hex" value="$4000" spellcheck="false">
+          <span class="hint" data-i18n="target_hint">hierhin wird entpackt (im .asm änderbar)</span>
+        </div>
+        <div class="opt-row">
+          <label data-i18n="code_addr">Adresse Entpacker</label>
+          <input id="code-addr" class="hex" value="$C000" spellcheck="false">
+        </div>
+        <div class="opt-row">
+          <label data-i18n="zp">Zeropage ab</label>
+          <input id="zp" class="hex small" value="$02" spellcheck="false">
+          <span class="hint" data-i18n="zp_hint">braucht 11 Bytes</span>
+        </div>
+        <div class="opt-row">
+          <label data-i18n="include">Daten im .asm einbinden</label>
+          <label class="check"><input type="checkbox" id="include-bin" checked> <span data-i18n="include_hint">!binary direkt hinter dem Entpacker</span></label>
+        </div>
+        <div class="opt-row hidden" id="row-source">
+          <label data-i18n="source">Adresse der .bin (QUELLE)</label>
+          <input id="source" class="hex" value="$8000" spellcheck="false">
+        </div>
+        <div class="opt-row">
+          <label data-i18n="skip">Ladeadresse überspringen</label>
+          <label class="check"><input type="checkbox" id="skip-header"> <span data-i18n="skip_hint">erste 2 Bytes weglassen (bei .prg)</span></label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-pack" class="primary" disabled data-i18n="pack">Packen</button>
+        <button id="btn-save" class="primary" disabled data-i18n="save">Speichern …</button>
+      </div>
+    </section>
+
+    <section id="result" class="result hidden">
+      <div class="stats" id="stats"></div>
+      <div class="map-wrap">
+        <div class="map" id="map"></div>
+        <div class="map-axis"><span>$0000</span><span>$4000</span><span>$8000</span><span>$C000</span><span>$FFFF</span></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <ul class="warnings" id="warnings"></ul>
+    </section>
+  </main>
+
+  <footer id="status" data-i18n="ready">Bereit.</footer>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" id="modal-close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
