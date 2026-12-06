@@ -117,7 +117,7 @@ function showFileInfo() {
   box.classList.remove("hidden");
   let rows = `<div class="name">${escapeHtml(f.name)}</div>`;
   rows += `<span class="k">${t("fi_size")}</span><span>${fmt(f.size)} ${t("fi_bytes")}</span>`;
-  if (f.load !== null) {
+  if (f.load !== null && (state.tab === "prg" || f.is_prg)) {
     rows += `<span class="k">${t("fi_load")}</span><span>${hex4(f.load)}</span>`;
     rows += `<span class="k">${t("fi_end")}</span><span>${hex4(f.end - 1)}</span>`;
     if (f.basic) rows += `<span class="k">${t("fi_basic")}</span><span>✓</span>`;
@@ -136,6 +136,7 @@ function switchTab(tab) {
   $("opts-prg").classList.toggle("hidden", tab !== "prg");
   $("opts-data").classList.toggle("hidden", tab !== "data");
   $("drop-text").textContent = t(tab === "prg" ? "drop_prg" : "drop_data");
+  if (state.file) showFileInfo();
   invalidate();
   updateButtons();
 }
