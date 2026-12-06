@@ -128,6 +128,8 @@ pub enum Effect {
     Border,
     /// flashing text (reverse on/off)
     Text,
+    /// flashing border and flashing text
+    Both,
 }
 
 pub const MAX_TEXT: usize = 20;
@@ -177,7 +179,7 @@ impl Fx {
         }
         if self.text_blink && !self.text.is_empty() {
             s += &format!(
-                "        inc dp_cnt\n        bne dp_nb\n        inc dp_cnt+1\n        lda dp_cnt+1\n        and #3\n        bne dp_nb\n        ldx #{}\ndp_bl\n        lda ${:04X},x\n        eor #$80\n        sta ${:04X},x\n        dex\n        bpl dp_bl\ndp_nb\n",
+                "        inc dp_cnt\n        lda dp_cnt\n        and #$7f\n        bne dp_nb\n        ldx #{}\ndp_bl\n        lda ${:04X},x\n        eor #$80\n        sta ${:04X},x\n        dex\n        bpl dp_bl\ndp_nb\n",
                 self.text.len() - 1,
                 self.text_addr(),
                 self.text_addr()
@@ -271,7 +273,7 @@ fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, fx: &Fx, mv: Optio
         s += "dp_col  !byte 0\n";
     }
     if fx.text_blink && !fx.text.is_empty() {
-        s += "dp_cnt  !byte 0, 0\n";
+        s += "dp_cnt  !byte 0\n";
     }
     if !fx.text.is_empty() {
         let b: Vec<String> = fx.text.iter().map(|c| format!("${:02X}", c)).collect();
@@ -315,9 +317,13 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
     // memory configuration: does anything touch $D000-$DFFF?
     let io = (0xd000, 0xe000);
     let mem_cfg: u8 = if overlaps((s, e), io) || overlaps((p_min, p_min + plen), io) { 0x34 } else { 0x35 };
-    let mut fx = Fx { border: opts.effect == Effect::Border, text: screen_codes(opts.text.trim_end())?, text_blink: opts.effect == Effect::Text };
+    let mut fx = Fx {
+        border: matches!(opts.effect, Effect::Border | Effect::Both),
+        text: screen_codes(opts.text.trim_end())?,
+        text_blink: matches!(opts.effect, Effect::Text | Effect::Both),
+    };
     if fx.text_blink && fx.text.is_empty() {
-        return Err("Für \"Text blinkt\" bitte einen Text eingeben / please enter a text for \"flashing text\"".into());
+        return Err("Für den blinkenden Text bitte einen Text eingeben / please enter a text for the flashing text".into());
     }
     if mem_cfg == 0x34 && fx.border {
         fx.border = false;

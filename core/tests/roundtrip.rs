@@ -136,6 +136,8 @@ fn prg_modes() {
     // text display
     check_prg_fx(&sys_prg(&fake_program(30000, 1)), Start::Jump(2064), Effect::Text, "LOADING...");
     check_prg_fx(&sys_prg(&fake_program(3000, 1)), Start::Jump(2064), Effect::Border, "IT-Dummkopfen 2026!");
+    check_prg_fx(&sys_prg(&fake_program(8000, 5)), Start::Jump(2064), Effect::Both, "PACKED BY C64-PACKER");
+    check_prg_fx(&prg(0x0801, &fake_program(0xe800 - 0x0801, 3)), Start::Jump(0x0900), Effect::Both, "BIG ONE");
     check_prg_fx(&prg(0x0801, &fake_program(0xe800 - 0x0801, 3)), Start::Jump(0x0900), Effect::Text, "12345678901234567890");
     check_prg_fx(&prg(0x0400, &fake_program(1000, 12)), Start::Jump(0x0400), Effect::Text, "HALLO");
     assert!(screen_codes("123456789012345678901").is_err());

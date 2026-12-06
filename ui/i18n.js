@@ -14,9 +14,9 @@ const I18N = {
     start_auto_basic: "automatisch erkannt: BASIC-Programm",
     start_auto_load: "Startadresse = Ladeadresse (bitte prüfen)",
     final01: "Speicher-Konfiguration ($01)", final01_hint: "$37 = normal (BASIC + Kernal an)",
-    effect: "Effekt beim Entpacken", effect_none: "keiner", effect_border: "Rahmen blinkt", effect_text: "Text blinkt",
+    effect: "Effekt beim Entpacken", effect_none: "keiner", effect_border: "Rahmen blinkt", effect_text: "Text blinkt", effect_both: "beides",
     text: "Text unten rechts", text_hint: "wird beim Entpacken angezeigt (optional, max. 20 Zeichen)", text_placeholder: "z. B. LOADING...",
-    text_needed: "Für „Text blinkt“ bitte einen Text eingeben.", text_bad: "Diese Zeichen gibt es auf dem C64 nicht: {c}",
+    text_needed: "Für den blinkenden Text bitte einen Text eingeben.", text_bad: "Diese Zeichen gibt es auf dem C64 nicht: {c}",
     target: "Ziel (ZIEL)", target_hint: "hierhin wird entpackt (im .asm änderbar)",
     code_addr: "Adresse Entpacker", zp: "Zeropage ab", zp_hint: "braucht 11 Bytes",
     include: "Daten im .asm einbinden", include_hint: "!binary direkt hinter dem Entpacker",
@@ -52,7 +52,7 @@ das Programm wird entpackt und danach automatisch gestartet.</p>
 Während des Entpackens sind die ROMs ausgeschaltet, deshalb kann der ganze Speicher bis $FFFF benutzt werden – auch unter dem I/O-Bereich.</p>
 <p><b>Text unten rechts</b>: Ein eigener Text (max. 20 Zeichen, z. B. <code>LOADING...</code>) erscheint beim Entpacken unten rechts auf dem Bildschirm.
 Erlaubt sind Buchstaben, Ziffern, Leerzeichen und <code>!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[]</code>. Kleinbuchstaben werden groß angezeigt.</p>
-<p><b>Effekt beim Entpacken</b>: <b>Rahmen blinkt</b> zeigt den bekannten bunten Rahmen, <b>Text blinkt</b> lässt deinen Text blinken (invers an/aus).
+<p><b>Effekt beim Entpacken</b>: <b>Rahmen blinkt</b> zeigt den bekannten bunten Rahmen, <b>Text blinkt</b> lässt deinen Text blinken (invers an/aus), <b>beides</b> lässt Rahmen und Text gleichzeitig blinken.
 Wird der Bereich $D000–$DFFF gebraucht, wird der Rahmen-Effekt automatisch abgeschaltet; der blinkende Text funktioniert trotzdem.
 Benutzt das Programm selbst den Bildschirmspeicher ($0400–$07E7), wird der Text weggelassen.</p>
 
@@ -114,9 +114,9 @@ Packformate, Entpacker, Assembler und 6502-Emulator sind eigene Entwicklungen vo
     start_auto_basic: "detected automatically: BASIC program",
     start_auto_load: "start address = load address (please check)",
     final01: "Memory configuration ($01)", final01_hint: "$37 = normal (BASIC + Kernal on)",
-    effect: "Effect while decrunching", effect_none: "none", effect_border: "flashing border", effect_text: "flashing text",
+    effect: "Effect while decrunching", effect_none: "none", effect_border: "flashing border", effect_text: "flashing text", effect_both: "both",
     text: "Text bottom right", text_hint: "shown while decrunching (optional, max. 20 characters)", text_placeholder: "e.g. LOADING...",
-    text_needed: "Please enter a text for “flashing text”.", text_bad: "These characters do not exist on the C64: {c}",
+    text_needed: "Please enter a text for the flashing text.", text_bad: "These characters do not exist on the C64: {c}",
     target: "Target (ZIEL)", target_hint: "unpacked to this address (can be changed in the .asm)",
     code_addr: "Decruncher address", zp: "Zero page from", zp_hint: "needs 11 bytes",
     include: "Include data in the .asm", include_hint: "!binary right after the decruncher",
@@ -152,7 +152,7 @@ the program is decrunched and then started automatically.</p>
 The ROMs are switched off while decrunching, so all memory up to $FFFF can be used – even under the I/O area.</p>
 <p><b>Text bottom right</b>: your own text (max. 20 characters, e.g. <code>LOADING...</code>) appears at the bottom right of the screen while decrunching.
 Allowed are letters, digits, space and <code>!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[]</code>. Lower case is shown as upper case.</p>
-<p><b>Effect while decrunching</b>: <b>flashing border</b> shows the well-known colourful border, <b>flashing text</b> makes your text flash (reverse on/off).
+<p><b>Effect while decrunching</b>: <b>flashing border</b> shows the well-known colourful border, <b>flashing text</b> makes your text flash (reverse on/off), <b>both</b> flashes border and text together.
 If $D000–$DFFF is needed the border effect is switched off automatically; the flashing text still works.
 If the program itself uses screen memory ($0400–$07E7), the text is left out.</p>
 

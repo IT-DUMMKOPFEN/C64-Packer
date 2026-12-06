@@ -203,7 +203,7 @@ function checkText() {
   const v = $("text").value.replace(/\s+$/, "");
   const bad = textBadChars(v);
   if (bad) { $("text").classList.add("bad"); throw new Error(t("text_bad", { c: bad })); }
-  if (seg("effect") === "text" && v === "") { $("text").classList.add("bad"); throw new Error(t("text_needed")); }
+  if ((seg("effect") === "text" || seg("effect") === "both") && v === "") { $("text").classList.add("bad"); throw new Error(t("text_needed")); }
   return v;
 }
 

@@ -64,7 +64,7 @@ struct PrgArgs {
     start_mode: String,
     start_addr: u16,
     final01: u8,
-    /// "none" | "border" | "text"
+    /// "none" | "border" | "text" | "both"
     effect: String,
     text: String,
 }
@@ -160,6 +160,7 @@ async fn pack_prg(state: State<'_, AppState>, args: PrgArgs) -> Result<Report, S
     let effect = match args.effect.as_str() {
         "border" => Effect::Border,
         "text" => Effect::Text,
+        "both" => Effect::Both,
         _ => Effect::None,
     };
     let opts = PrgOptions { mode: mode_of(&args.mode), start, final01: args.final01, effect, text: args.text.clone() };
