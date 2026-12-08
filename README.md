@@ -4,7 +4,7 @@
 
 **Deutsch** · [English](#english)
 
-C64-Packer packt Programme und Daten für den Commodore 64. Die App läuft unter Windows, Linux und macOS (Apple Silicon), hat eine einfache Oberfläche auf Deutsch und Englisch und bringt Info und Hilfe mit.
+C64-Packer packt Programme und Daten für den Commodore 64. Die App läuft unter Windows, Linux und macOS (Apple Silicon und Intel), hat eine einfache Oberfläche auf Deutsch und Englisch und bringt Info und Hilfe mit.
 
 Version 0.3 · Done by IT-DUMMKOPFEN · MIT-Lizenz
 
@@ -46,8 +46,8 @@ Jedes Ergebnis wird in einem eingebauten 6502-Emulator mit dem echten Entpacker 
 ## Download
 Fertige Versionen gibt es unter **Releases**:
 - Windows: `.msi` oder `-setup.exe`
-- macOS (Apple Silicon): `.dmg`. Die App ist nicht signiert, deshalb einmal `xattr -cr /Applications/C64-Packer.app` im Terminal ausführen.
-- Linux: `.AppImage`, `.deb` oder `.rpm`
+- macOS: `…_macOS_Apple-Silicon.dmg` (M1–M4) oder `…_macOS_Intel.dmg`. Die App ist nicht signiert, deshalb einmal `xattr -cr /Applications/C64-Packer.app` im Terminal ausführen.
+- Linux: `.AppImage`, `…_Linux_x64_App.tar.gz` (entpacken und `./c64-packer` starten), `.deb` oder `.rpm`
 
 ## Selbst bauen
 Voraussetzungen: Rust (stable), Node.js 20, unter Linux die Tauri-Abhängigkeiten (`libwebkit2gtk-4.1-dev` usw.).
@@ -69,7 +69,7 @@ cargo test -p c64pack-core --release   # Pack-Kern testen
 <a name="english"></a>
 # C64-Packer (English)
 
-C64-Packer packs programs and data for the Commodore 64. It runs on Windows, Linux and macOS (Apple Silicon), with a simple German/English interface, info and help.
+C64-Packer packs programs and data for the Commodore 64. It runs on Windows, Linux and macOS (Apple Silicon and Intel), with a simple German/English interface, info and help.
 
 Version 0.3 · Done by IT-DUMMKOPFEN · MIT License
 
@@ -80,7 +80,7 @@ Version 0.3 · Done by IT-DUMMKOPFEN · MIT License
 - **Verification**: every result runs through the real decruncher in a built-in 6502 emulator and is compared byte for byte. The app also shows the decrunch time (PAL) and a memory map.
 
 ## Download
-See **Releases**: Windows (`.msi` / `-setup.exe`), macOS Apple Silicon (`.dmg`, unsigned: run `xattr -cr /Applications/C64-Packer.app` once), Linux (`.AppImage`, `.deb`, `.rpm`).
+See **Releases**: Windows (`.msi` / `-setup.exe`), macOS Apple Silicon or Intel (`.dmg`, unsigned: run `xattr -cr /Applications/C64-Packer.app` once), Linux (`.AppImage`, `_App.tar.gz`, `.deb`, `.rpm`).
 
 ## Build
 ```sh

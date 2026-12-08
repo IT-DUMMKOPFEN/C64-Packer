@@ -25,14 +25,24 @@ jobs:
         include:
           - platform: macos-latest
             os: macOS
+            target: aarch64-apple-darwin
+            label: macOS_Apple-Silicon
             args: --target aarch64-apple-darwin
             rust_targets: aarch64-apple-darwin
+          - platform: macos-latest
+            os: macOS
+            target: x86_64-apple-darwin
+            label: macOS_Intel
+            args: --target x86_64-apple-darwin
+            rust_targets: x86_64-apple-darwin
           - platform: ubuntu-22.04
             os: Linux
+            label: Linux
             args: ""
             rust_targets: ""
           - platform: windows-latest
             os: Windows
+            label: Windows
             args: ""
             rust_targets: ""
     runs-on: ${{ matrix.platform }}
@@ -80,19 +90,28 @@ jobs:
               cp "$(ls $B/msi/*.msi | head -1)"  "dist/${N}_Windows_x64.msi"
               ;;
             macOS)
-              cp "$(ls target/aarch64-apple-darwin/release/bundle/dmg/*.dmg | head -1)" "dist/${N}_macOS_Apple-Silicon.dmg"
+              cp "$(ls target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)" "dist/${N}_${{ matrix.label }}.dmg"
               ;;
             Linux)
               cp "$(ls $B/appimage/*.AppImage | head -1)" "dist/${N}_Linux_x64.AppImage"
               cp "$(ls $B/deb/*.deb | head -1)"           "dist/${N}_Linux_x64.deb"
               cp "$(ls $B/rpm/*.rpm | head -1)"           "dist/${N}_Linux_x64.rpm"
+              # plain app: program + icon + desktop file, no installation
+              A="C64-Packer"
+              mkdir -p "app/$A"
+              cp target/release/c64-packer "app/$A/c64-packer"
+              chmod +x "app/$A/c64-packer"
+              cp src-tauri/icons/icon.png "app/$A/c64-packer.png"
+              printf '[Desktop Entry]\nType=Application\nName=C64-Packer\nComment=C64 program and data packer\nExec=c64-packer\nIcon=c64-packer\nCategories=Development;\nTerminal=false\n' > "app/$A/c64-packer.desktop"
+              printf 'C64-Packer %s - Linux App\n\nStarten / Start:  ./c64-packer\n\nBenoetigt / Requires: libwebkit2gtk-4.1 (z. B. / e.g. sudo apt install libwebkit2gtk-4.1-0)\nDone by IT-DUMMKOPFEN - MIT License\n' "$VER" > "app/$A/LIESMICH.txt"
+              tar -C app -czf "dist/${N}_Linux_x64_App.tar.gz" "$A"
               ;;
           esac
           ls -l dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: C64-Packer-${{ matrix.os }}
+          name: C64-Packer-${{ matrix.label }}
           path: dist/*
           retention-days: 3
 
@@ -118,8 +137,9 @@ jobs:
 
             **Downloads**
             - Windows: `…_Windows_x64_Setup.exe` (Installer) oder/or `…_Windows_x64.msi`
-            - macOS (Apple Silicon M1/M2/M3/M4): `…_macOS_Apple-Silicon.dmg`
-            - Linux: `…_Linux_x64.AppImage` (ohne Installation / no install), `…_Linux_x64.deb` (Debian/Ubuntu) oder/or `…_Linux_x64.rpm` (Fedora/openSUSE)
+            - macOS Apple Silicon (M1/M2/M3/M4): `…_macOS_Apple-Silicon.dmg`
+            - macOS Intel: `…_macOS_Intel.dmg`
+            - Linux: `…_Linux_x64.AppImage` (ohne Installation / no install), `…_Linux_x64_App.tar.gz` (Programm zum Entpacken / unpack and run), `…_Linux_x64.deb` (Debian/Ubuntu) oder/or `…_Linux_x64.rpm` (Fedora/openSUSE)
 
             macOS: Die App ist nicht signiert. Nach dem Kopieren nach „Programme“ einmal im Terminal / The app is not signed. After copying it to Applications run once:
             `xattr -cr /Applications/C64-Packer.app`
