@@ -9,6 +9,8 @@ pub struct Cpu {
     pub p: u8,
     pub pc: u16,
     pub mem: Vec<u8>,
+    /// I/O area $D000-$DFFF (VIC, SID, colour RAM, CIA), visible depending on $01
+    pub io: Vec<u8>,
     pub cycles: u64,
 }
 
@@ -44,16 +46,30 @@ impl Default for Cpu {
 
 impl Cpu {
     pub fn new() -> Self {
-        Cpu { a: 0, x: 0, y: 0, sp: 0xfd, p: 0x24, pc: 0, mem: vec![0; 65536], cycles: 0 }
+        Cpu { a: 0, x: 0, y: 0, sp: 0xfd, p: 0x24, pc: 0, mem: vec![0; 65536], io: vec![0; 4096], cycles: 0 }
     }
 
+    /// I/O visible: CHAREN = 1 and not both LORAM/HIRAM = 0 (like a real C64)
+    #[inline]
+    pub fn io_visible(&self) -> bool {
+        let p = self.mem[1];
+        p & 3 != 0 && p & 4 != 0
+    }
     #[inline]
     fn rd(&self, a: u16) -> u8 {
-        self.mem[a as usize]
+        if (0xd000..0xe000).contains(&a) && self.io_visible() {
+            self.io[a as usize - 0xd000]
+        } else {
+            self.mem[a as usize]
+        }
     }
     #[inline]
     fn wr(&mut self, a: u16, v: u8) {
-        self.mem[a as usize] = v;
+        if (0xd000..0xe000).contains(&a) && self.io_visible() {
+            self.io[a as usize - 0xd000] = v;
+        } else {
+            self.mem[a as usize] = v;
+        }
     }
     fn rd16zp(&self, a: u8) -> u16 {
         self.rd(a as u16) as u16 | (self.rd(a.wrapping_add(1) as u16) as u16) << 8

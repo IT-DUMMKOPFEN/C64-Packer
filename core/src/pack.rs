@@ -115,21 +115,33 @@ pub struct PrgOptions {
     pub start: Start,
     /// value for $01 before jumping to the program (ignored for BASIC)
     pub final01: u8,
-    pub effect: Effect,
+    /// flashing border while decrunching
+    pub border: bool,
+    /// effect for the text
+    pub text_fx: TextFx,
     /// text shown at the bottom right while decrunching (max 20 chars, may be empty)
     pub text: String,
 }
 
-/// Effect while decrunching.
+/// Effect for the text while decrunching.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Effect {
+pub enum TextFx {
+    /// text stays as it is
     None,
-    /// flashing border
-    Border,
-    /// flashing text (reverse on/off)
-    Text,
-    /// flashing border and flashing text
-    Both,
+    /// reverse on/off
+    Blink,
+    /// rainbow colours running through the text
+    Rainbow,
+    /// random colour for every character
+    Random,
+    /// text colour follows the flashing border
+    Sync,
+}
+
+impl TextFx {
+    fn colour(self) -> bool {
+        matches!(self, TextFx::Rainbow | TextFx::Random | TextFx::Sync)
+    }
 }
 
 pub const MAX_TEXT: usize = 20;
@@ -164,26 +176,68 @@ pub fn screen_codes(text: &str) -> Result<Vec<u8>, String> {
 struct Fx {
     border: bool,
     text: Vec<u8>,
-    text_blink: bool,
+    tfx: TextFx,
+    /// $01 = $34 while decrunching: I/O must be switched on for colour effects
+    io_off: bool,
 }
+
+const RAINBOW: [u8; 8] = [2, 8, 7, 5, 13, 3, 14, 4];
+const RANDOM_COLS: [u8; 8] = [1, 7, 3, 5, 13, 10, 15, 8];
 
 impl Fx {
     fn text_addr(&self) -> u32 {
         0x07c0 + 40 - self.text.len() as u32
     }
-    /// code run per token
+    fn col_addr(&self) -> u32 {
+        self.text_addr() - 0x0400 + 0xd800
+    }
+    fn has_text(&self) -> bool {
+        !self.text.is_empty()
+    }
+    fn tfx(&self) -> TextFx {
+        if self.has_text() {
+            self.tfx
+        } else {
+            TextFx::None
+        }
+    }
+    /// border flashing (also forced by the sync effect)
+    fn border_on(&self) -> bool {
+        self.border || self.tfx() == TextFx::Sync
+    }
+    /// effects need the I/O area ($D020 / colour RAM)
+    fn needs_io(&self) -> bool {
+        self.border_on() || self.tfx().colour()
+    }
+    /// code run per token (may clobber A, X, Y)
     fn token_code(&self) -> String {
         let mut s = String::new();
-        if self.border {
+        let wrap = self.io_off && self.needs_io();
+        if wrap {
+            s += "        lda #$35\n        sta $01\n";
+        }
+        if self.border_on() && self.tfx() != TextFx::Sync {
             s += "        inc $d020\n";
         }
-        if self.text_blink && !self.text.is_empty() {
-            s += &format!(
-                "        inc dp_cnt\n        lda dp_cnt\n        and #$7f\n        bne dp_nb\n        ldx #{}\ndp_bl\n        lda ${:04X},x\n        eor #$80\n        sta ${:04X},x\n        dex\n        bpl dp_bl\ndp_nb\n",
-                self.text.len() - 1,
-                self.text_addr(),
-                self.text_addr()
-            );
+        let n = self.text.len().saturating_sub(1);
+        let (t, c) = (self.text_addr(), self.col_addr());
+        match self.tfx() {
+            TextFx::None => {}
+            TextFx::Blink => {
+                s += &format!("        inc dp_cnt\n        lda dp_cnt\n        and #$7f\n        bne dp_nb\n        ldx #{n}\ndp_bl\n        lda ${t:04X},x\n        eor #$80\n        sta ${t:04X},x\n        dex\n        bpl dp_bl\ndp_nb\n");
+            }
+            TextFx::Rainbow => {
+                s += &format!("        inc dp_cnt\n        lda dp_cnt\n        and #$0f\n        bne dp_nb\n        inc dp_ph\n        ldx #{n}\ndp_rl\n        txa\n        clc\n        adc dp_ph\n        and #7\n        tay\n        lda dp_rtab,y\n        sta ${c:04X},x\n        dex\n        bpl dp_rl\ndp_nb\n");
+            }
+            TextFx::Random => {
+                s += &format!("        inc dp_cnt\n        lda dp_cnt\n        and #$1f\n        bne dp_nb\n        ldx #{n}\ndp_rn\n        lda dp_rnd\n        asl\n        bcc dp_r1\n        eor #$1d\ndp_r1\n        sta dp_rnd\n        and #7\n        tay\n        lda dp_ctab,y\n        sta ${c:04X},x\n        dex\n        bpl dp_rn\ndp_nb\n");
+            }
+            TextFx::Sync => {
+                s += &format!("        inc dp_cnt\n        lda dp_cnt\n        and #$03\n        bne dp_nb\n        inc $d020\n        lda $d020\n        ldx #{n}\ndp_sy\n        sta ${c:04X},x\n        dex\n        bpl dp_sy\ndp_nb\n");
+            }
+        }
+        if wrap {
+            s += "        lda #$34\n        sta $01\n";
         }
         s
     }
@@ -221,11 +275,11 @@ fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, fx: &Fx, mv: Optio
             a - 0x0400 + 0xd800
         );
     }
-    s += &format!("        lda #${:02X}\n        sta $01\n", mem_cfg);
-    s += &format!("        ldx #{}\ndp_save\n        lda DC_ZP,x\n        sta dp_zpbuf,x\n        dex\n        bpl dp_save\n", ZP_BYTES - 1);
-    if fx.border {
+    if fx.border_on() {
         s += "        lda $d020\n        sta dp_col\n";
     }
+    s += &format!("        lda #${:02X}\n        sta $01\n", mem_cfg);
+    s += &format!("        ldx #{}\ndp_save\n        lda DC_ZP,x\n        sta dp_zpbuf,x\n        dex\n        bpl dp_save\n", ZP_BYTES - 1);
     if let Some((from, to, len)) = mv {
         // move packed data upwards (backwards copy)
         let h = len >> 8;
@@ -244,14 +298,22 @@ fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, fx: &Fx, mv: Optio
         src, src, dst, dst
     );
     s += &format!("        ldx #{}\ndp_rest\n        lda dp_zpbuf,x\n        sta DC_ZP,x\n        dex\n        bpl dp_rest\n", ZP_BYTES - 1);
-    if fx.border {
+    if fx.io_off && fx.needs_io() {
+        s += "        lda #$35\n        sta $01\n";
+    }
+    if fx.border_on() {
         s += "        lda dp_col\n        sta $d020\n";
     }
-    if fx.text_blink && !fx.text.is_empty() {
+    let n = fx.text.len().saturating_sub(1);
+    if fx.tfx().colour() {
+        // back to the normal text colour
+        s += &format!("        lda $0286\n        ldx #{}\ndp_tc\n        sta ${:04X},x\n        dex\n        bpl dp_tc\n", n, fx.col_addr());
+    }
+    if fx.tfx() == TextFx::Blink {
         // leave the text in normal (not reversed) form
         s += &format!(
             "        ldx #{}\ndp_tn\n        lda ${:04X},x\n        and #$7f\n        sta ${:04X},x\n        dex\n        bpl dp_tn\n",
-            fx.text.len() - 1,
+            n,
             fx.text_addr(),
             fx.text_addr()
         );
@@ -269,11 +331,19 @@ fn prg_spot_source(opts: &PrgOptions, spot: u16, mem_cfg: u8, fx: &Fx, mv: Optio
     }
     s += &decrunch::routine(opts.mode, Lang::En, &fx.token_code());
     s += &format!("dp_zpbuf\n        !fill {}, 0\n", ZP_BYTES);
-    if fx.border {
+    if fx.border_on() {
         s += "dp_col  !byte 0\n";
     }
-    if fx.text_blink && !fx.text.is_empty() {
+    if fx.tfx() != TextFx::None {
         s += "dp_cnt  !byte 0\n";
+    }
+    if fx.tfx() == TextFx::Rainbow {
+        let b: Vec<String> = RAINBOW.iter().map(|c| c.to_string()).collect();
+        s += &format!("dp_ph   !byte 0\ndp_rtab !byte {}\n", b.join(","));
+    }
+    if fx.tfx() == TextFx::Random {
+        let b: Vec<String> = RANDOM_COLS.iter().map(|c| c.to_string()).collect();
+        s += &format!("dp_rnd  !byte $5a\ndp_ctab !byte {}\n", b.join(","));
     }
     if !fx.text.is_empty() {
         let b: Vec<String> = fx.text.iter().map(|c| format!("${:02X}", c)).collect();
@@ -317,23 +387,14 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
     // memory configuration: does anything touch $D000-$DFFF?
     let io = (0xd000, 0xe000);
     let mem_cfg: u8 = if overlaps((s, e), io) || overlaps((p_min, p_min + plen), io) { 0x34 } else { 0x35 };
-    let mut fx = Fx {
-        border: matches!(opts.effect, Effect::Border | Effect::Both),
-        text: screen_codes(opts.text.trim_end())?,
-        text_blink: matches!(opts.effect, Effect::Text | Effect::Both),
-    };
-    if fx.text_blink && fx.text.is_empty() {
-        return Err("Für den blinkenden Text bitte einen Text eingeben / please enter a text for the flashing text".into());
-    }
-    if mem_cfg == 0x34 && fx.border {
-        fx.border = false;
-        warnings.push("Rahmen-Effekt abgeschaltet, weil der Bereich $D000-$DFFF benutzt wird / border effect disabled because $D000-$DFFF is used".into());
+    let mut fx = Fx { border: opts.border, text: screen_codes(opts.text.trim_end())?, tfx: opts.text_fx, io_off: mem_cfg == 0x34 };
+    if fx.tfx != TextFx::None && fx.text.is_empty() {
+        return Err("Für den Text-Effekt bitte einen Text eingeben / please enter a text for the text effect".into());
     }
     if !fx.text.is_empty() {
         let t = (fx.text_addr(), 0x07e8);
         if overlaps(t, (s, e)) || overlaps(t, (p_min, p_min + plen)) {
             fx.text.clear();
-            fx.text_blink = false;
             warnings.push("Text nicht angezeigt, weil das Programm den Bildschirmspeicher benutzt / text not shown because the program uses screen memory".into());
         }
     }
@@ -450,6 +511,11 @@ pub fn pack_prg(prg: &[u8], opts: &PrgOptions) -> Result<PrgOutput, String> {
         && (fx.text.is_empty() || {
             let a = fx.text_addr() as usize;
             cpu.mem[a..a + fx.text.len()] == fx.text[..]
+        })
+        && (!fx.tfx().colour() || {
+            let c = fx.col_addr() as usize;
+            let c = c - 0xd800 + 0x0800; // colour RAM inside the I/O area
+            cpu.io[c..c + fx.text.len()].iter().all(|&v| v == cpu.mem[0x0286])
         });
     if !ok {
         return Err(format!(

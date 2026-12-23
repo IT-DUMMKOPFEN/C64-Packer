@@ -40,6 +40,7 @@ function applyLang() {
   $("text").placeholder = t("text_placeholder");
   updateModeHint();
   updateStartHint();
+  updateFxHint();
   if (state.file) showFileInfo();
   if (state.lastReport) showReport(state.lastReport);
 }
@@ -93,6 +94,11 @@ function invalidate() {
 }
 
 // ------------------------------------------------------------------ UI updates
+function updateFxHint() {
+  const f = seg("text-fx");
+  $("tfx-hint").textContent = f === "sync" ? t("tfx_sync_hint") : "";
+}
+
 function updateModeHint() {
   $("mode-hint").textContent = t(seg("mode") === "fast" ? "mode_fast_hint" : "mode_strong_hint");
 }
@@ -204,7 +210,7 @@ function checkText() {
   const v = $("text").value.replace(/\s+$/, "");
   const bad = textBadChars(v);
   if (bad) { $("text").classList.add("bad"); throw new Error(t("text_bad", { c: bad })); }
-  if ((seg("effect") === "text" || seg("effect") === "both") && v === "") { $("text").classList.add("bad"); throw new Error(t("text_needed")); }
+  if (seg("text-fx") !== "none" && v === "") { $("text").classList.add("bad"); throw new Error(t("text_needed")); }
   return v;
 }
 
@@ -225,7 +231,8 @@ async function doPack() {
         start_mode: startMode,
         start_addr: startMode === "basic" ? 0 : readHex("start-addr", 0xffff),
         final01: startMode === "basic" ? 0x37 : readHex("final01", 0xff),
-        effect: seg("effect"),
+        border: seg("border") === "on",
+        text_fx: seg("text-fx"),
         text: checkText(),
       };
       report = await invoke("pack_prg", { args });
@@ -326,6 +333,7 @@ function wire() {
       invalidate();
       updateModeHint();
       updateStartHint();
+      updateFxHint();
     }));
   });
   document.querySelectorAll("input").forEach((i) => i.addEventListener("input", () => { i.classList.remove("bad"); invalidate(); }));

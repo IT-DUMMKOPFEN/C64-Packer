@@ -86,13 +86,12 @@ fn sys_prg(code: &[u8]) -> Vec<u8> {
 }
 
 fn check_prg(p: &[u8], start: Start, effect: bool) {
-    let effect = if effect { Effect::Border } else { Effect::None };
-    check_prg_fx(p, start, effect, "");
+    check_prg_fx(p, start, effect, TextFx::None, "");
 }
 
-fn check_prg_fx(p: &[u8], start: Start, effect: Effect, text: &str) {
+fn check_prg_fx(p: &[u8], start: Start, border: bool, text_fx: TextFx, text: &str) {
     for m in [Mode::Strong, Mode::Fast] {
-        let o = pack_prg(p, &PrgOptions { mode: m, start, final01: 0x37, effect, text: text.into() }).unwrap_or_else(|e| panic!("{:?}: {}", m, e));
+        let o = pack_prg(p, &PrgOptions { mode: m, start, final01: 0x37, border, text_fx, text: text.into() }).unwrap_or_else(|e| panic!("{:?}: {}", m, e));
         println!(
             "{:?}: {} -> {} file bytes, decr @{:04X} ({} b), data @{:04X}, cfg {:02X}, {:.2}s {:?}",
             m,
@@ -134,12 +133,16 @@ fn prg_modes() {
     check_prg(&prg(0xc000, &fake_program(4000, 11)), Start::Jump(0xc000), true);
     check_prg(&prg(0x0400, &fake_program(1000, 12)), Start::Jump(0x0400), true);
     // text display
-    check_prg_fx(&sys_prg(&fake_program(30000, 1)), Start::Jump(2064), Effect::Text, "LOADING...");
-    check_prg_fx(&sys_prg(&fake_program(3000, 1)), Start::Jump(2064), Effect::Border, "IT-Dummkopfen 2026!");
-    check_prg_fx(&sys_prg(&fake_program(8000, 5)), Start::Jump(2064), Effect::Both, "PACKED BY C64-PACKER");
-    check_prg_fx(&prg(0x0801, &fake_program(0xe800 - 0x0801, 3)), Start::Jump(0x0900), Effect::Both, "BIG ONE");
-    check_prg_fx(&prg(0x0801, &fake_program(0xe800 - 0x0801, 3)), Start::Jump(0x0900), Effect::Text, "12345678901234567890");
-    check_prg_fx(&prg(0x0400, &fake_program(1000, 12)), Start::Jump(0x0400), Effect::Text, "HALLO");
+    let big = prg(0x0801, &fake_program(0xe800 - 0x0801, 3));
+    let mid = sys_prg(&fake_program(30000, 1));
+    for fx in [TextFx::None, TextFx::Blink, TextFx::Rainbow, TextFx::Random, TextFx::Sync] {
+        for border in [false, true] {
+            println!("--- {:?} border={}", fx, border);
+            check_prg_fx(&mid, Start::Jump(2064), border, fx, "LOADING...");
+            check_prg_fx(&big, Start::Jump(0x0900), border, fx, "12345678901234567890");
+        }
+    }
+    check_prg_fx(&prg(0x0400, &fake_program(1000, 12)), Start::Jump(0x0400), true, TextFx::Rainbow, "HALLO");
     assert!(screen_codes("123456789012345678901").is_err());
     assert!(screen_codes("a{b").is_err());
     assert_eq!(screen_codes("A@ 1").unwrap(), vec![1, 0, 32, 49]);

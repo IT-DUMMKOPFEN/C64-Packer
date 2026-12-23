@@ -60,12 +60,10 @@
           <span class="hint" data-i18n="final01_hint">$37 = normal (BASIC + Kernal an)</span>
         </div>
         <div class="opt-row">
-          <label data-i18n="effect">Effekt beim Entpacken</label>
-          <div class="seg" id="effect">
-            <button data-v="none" data-i18n="effect_none">keiner</button>
-            <button data-v="border" class="on" data-i18n="effect_border">Rahmen blinkt</button>
-            <button data-v="text" data-i18n="effect_text">Text blinkt</button>
-            <button data-v="both" data-i18n="effect_both">beides</button>
+          <label data-i18n="border_fx">Rahmen beim Entpacken</label>
+          <div class="seg" id="border">
+            <button data-v="off" data-i18n="off">aus</button>
+            <button data-v="on" class="on" data-i18n="border_on">blinkt</button>
           </div>
         </div>
         <div class="opt-row">
@@ -73,6 +71,17 @@
           <input id="text" class="text" maxlength="20" spellcheck="false" placeholder="z. B. LOADING...">
           <span class="hint" id="text-count">0/20</span>
           <span class="hint" data-i18n="text_hint">wird beim Entpacken angezeigt (optional)</span>
+        </div>
+        <div class="opt-row">
+          <label data-i18n="text_fx">Text-Effekt</label>
+          <div class="seg" id="text-fx">
+            <button data-v="none" class="on" data-i18n="tfx_none">keiner</button>
+            <button data-v="blink" data-i18n="tfx_blink">blinkt</button>
+            <button data-v="rainbow" data-i18n="tfx_rainbow">Regenbogen</button>
+            <button data-v="random" data-i18n="tfx_random">Zufallsfarben</button>
+            <button data-v="sync" data-i18n="tfx_sync">wie Rahmen</button>
+          </div>
+          <span class="hint" id="tfx-hint"></span>
         </div>
       </div>
 

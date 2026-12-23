@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use c64pack_core::decrunch::Lang;
-use c64pack_core::pack::{self, DataOptions, Effect, PrgOptions, Region, Start, PAL_HZ};
+use c64pack_core::pack::{self, DataOptions, PrgOptions, Region, Start, TextFx, PAL_HZ};
 use c64pack_core::Mode;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -64,8 +64,10 @@ struct PrgArgs {
     start_mode: String,
     start_addr: u16,
     final01: u8,
-    /// "none" | "border" | "text" | "both"
-    effect: String,
+    /// flashing border
+    border: bool,
+    /// "none" | "blink" | "rainbow" | "random" | "sync"
+    text_fx: String,
     text: String,
 }
 
@@ -157,13 +159,14 @@ async fn load_file(path: String) -> Result<FileInfo, String> {
 async fn pack_prg(state: State<'_, AppState>, args: PrgArgs) -> Result<Report, String> {
     let bytes = strip_p00(read(&args.path)?);
     let start = if args.start_mode == "basic" { Start::Basic } else { Start::Jump(args.start_addr) };
-    let effect = match args.effect.as_str() {
-        "border" => Effect::Border,
-        "text" => Effect::Text,
-        "both" => Effect::Both,
-        _ => Effect::None,
+    let text_fx = match args.text_fx.as_str() {
+        "blink" => TextFx::Blink,
+        "rainbow" => TextFx::Rainbow,
+        "random" => TextFx::Random,
+        "sync" => TextFx::Sync,
+        _ => TextFx::None,
     };
-    let opts = PrgOptions { mode: mode_of(&args.mode), start, final01: args.final01, effect, text: args.text.clone() };
+    let opts = PrgOptions { mode: mode_of(&args.mode), start, final01: args.final01, border: args.border, text_fx, text: args.text.clone() };
     let o = pack::pack_prg(&bytes, &opts)?;
     let orig = bytes.len();
     let rep = Report {
